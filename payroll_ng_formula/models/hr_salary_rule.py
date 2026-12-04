@@ -1,6 +1,8 @@
 # Copyright 2026 Vikingo Software
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
+from markupsafe import Markup, escape
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -63,6 +65,11 @@ class HrSalaryRule(models.Model):
         help="Columna del recibo, derivada de la categoría.",
     )
     ng_referencias = fields.Text("Referencias", compute="_compute_ng_referencias")
+    ng_formula_help = fields.Html(
+        "Ayuda de fórmulas NG",
+        compute="_compute_ng_formula_help",
+        sanitize=False,
+    )
 
     @api.depends("category_id", "category_id.ng_columna", "category_id.parent_id")
     def _compute_ng_columna(self):
@@ -194,8 +201,36 @@ class HrSalaryRule(models.Model):
         }
 
     def _get_formula_help_sections(self):
-        sections = super()._get_formula_help_sections()
-        sections.append(
+        # OCA payroll 18.0 tiene la ayuda de fórmulas extensible; 19.0 todavía
+        # no. Si llega a existir, se suma la sección NG a la de OCA.
+        parent = getattr(super(), "_get_formula_help_sections", None)
+        return (parent() if parent else []) + self._ng_formula_help_sections()
+
+    @api.depends_context("lang")
+    def _compute_ng_formula_help(self):
+        sections = []
+        for title, entries in self._ng_formula_help_sections():
+            items = []
+            for identifier, description in entries:
+                code = Markup("<br/>").join(
+                    escape(line) for line in identifier.split("\n")
+                )
+                if description:
+                    items.append(
+                        Markup("<li><code>%s</code>: %s</li>") % (code, description)
+                    )
+                else:
+                    items.append(Markup("<li><code>%s</code></li>") % code)
+            sections.append(
+                Markup("<h3>%s</h3><ul>%s</ul>") % (title, Markup("").join(items))
+            )
+        ng_help = Markup("").join(sections)
+        for rule in self:
+            rule.ng_formula_help = ng_help
+
+    def _ng_formula_help_sections(self):
+        """Secciones (título, [(identificador, descripción)]) de la ayuda NG."""
+        return [
             (
                 _("Fórmulas NG (tipo de importe/condición 'Fórmula NG')"),
                 [
@@ -277,5 +312,4 @@ class HrSalaryRule(models.Model):
                     ),
                 ],
             )
-        )
-        return sections
+        ]

@@ -50,6 +50,15 @@
                     class="text-muted"
                 />
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page
+                    name="ng_help"
+                    string="Ayuda NG"
+                    invisible="amount_select != 'ng' and condition_select != 'ng'"
+                >
+                    <field name="ng_formula_help" nolabel="1" readonly="1" />
+                </page>
+            </xpath>
             <xpath expr="//page[@name='inputs']" position="before">
                 <page
                     name="ng_manual"

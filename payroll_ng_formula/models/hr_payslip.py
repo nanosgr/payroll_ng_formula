@@ -96,8 +96,10 @@ class HrPayslip(models.Model):
             "FECHA": self.date_to,
             "PERIODO": (run.name if run else False) or self.date_to.strftime("%m/%Y"),
             "SUELDO": to_dec(contract.wage),
-            "CONTRATO_FECHA_INICIO": contract.date_start,
-            "CONTRATO_FECHA_FIN": contract.date_end,
+            # En 19.0 el contrato es un hr.version: date_start/date_end son los
+            # de la versión; las fechas del contrato son contract_date_*
+            "CONTRATO_FECHA_INICIO": contract.contract_date_start or contract.date_start,
+            "CONTRATO_FECHA_FIN": contract.contract_date_end,
             "EMPLEADO_NOMBRE": self.employee_id.name or "",
             "NOTA_DE_CREDITO": bool(self.credit_note),
         }

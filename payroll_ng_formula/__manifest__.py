@@ -3,7 +3,7 @@
 {
     "name": "Payroll - Fórmulas NG",
     "summary": "Conceptos de liquidación con el motor de fórmulas NG (Rust)",
-    "version": "18.0.1.0.0",
+    "version": "19.0.1.0.0",
     "category": "Payroll",
     "website": "https://vikingosoftware.com",
     "author": "Vikingo Software",

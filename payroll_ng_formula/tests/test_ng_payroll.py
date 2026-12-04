@@ -2,6 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 from datetime import date
+from types import SimpleNamespace
 
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
@@ -155,14 +156,16 @@ class TestNgPayroll(TransactionCase):
             {"name": "Estructura NG", "code": "NG", "rule_ids": [(6, 0, cls.rules.ids)]}
         )
         cls.employee = env["hr.employee"].create({"name": "Empleado NG"})
-        cls.contract = env["hr.contract"].create(
+        # En 19.0 el contrato es la versión (hr.version) que se crea con el
+        # empleado: se completa esa en lugar de crear otra
+        cls.contract = cls.employee.version_id
+        cls.contract.write(
             {
                 "name": "Contrato NG",
-                "employee_id": cls.employee.id,
                 "wage": 300000,
-                "date_start": date(2020, 1, 1),
+                "date_version": date(2020, 1, 1),
+                "contract_date_start": date(2020, 1, 1),
                 "struct_id": cls.struct.id,
-                "state": "open",
             }
         )
 
@@ -313,3 +316,23 @@ class TestNgPayroll(TransactionCase):
         self.assertIn("Unidad: 5", wiz.resultado)
         self.assertIn("#10 = 300000", wiz.resultado)
         self.assertFalse(slip.line_ids, "probar no guarda líneas")
+
+    def test_fechas_del_contrato(self):
+        """En 19.0 las fechas del contrato son las de hr.version contract_date_*,
+        no las de la versión vigente (date_start/date_end)."""
+        self.contract.write(
+            {
+                "date_version": date(2024, 1, 1),
+                "contract_date_end": date(2030, 12, 31),
+            }
+        )
+        slip = self._payslip(date(2026, 6, 1), date(2026, 6, 30))
+        variables = slip._ng_variables(SimpleNamespace(contract=self.contract))
+        self.assertEqual(variables["CONTRATO_FECHA_INICIO"], date(2020, 1, 1))
+        self.assertEqual(variables["CONTRATO_FECHA_FIN"], date(2030, 12, 31))
+
+    def test_ayuda_formulas_ng(self):
+        rule = self.rules[:1]
+        self.assertIn("Fórmulas NG", rule.ng_formula_help)
+        self.assertIn("<code>TABLA(tabla, condición, COLn)</code>", rule.ng_formula_help)
+        self.assertTrue(rule._get_formula_help_sections())
