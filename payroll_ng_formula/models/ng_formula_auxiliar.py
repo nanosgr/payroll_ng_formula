@@ -29,13 +29,10 @@ class NgFormulaAuxiliar(models.Model):
         "res.company", string="Compañía", default=lambda self: self.env.company
     )
 
-    _sql_constraints = [
-        (
-            "name_company_uniq",
-            "unique(name, company_id)",
-            "Ya existe una auxiliar con ese nombre.",
-        ),
-    ]
+    _name_company_uniq = models.Constraint(
+        "unique(name, company_id)",
+        "Ya existe una auxiliar con ese nombre.",
+    )
 
     @api.depends("formato")
     def _compute_name(self):

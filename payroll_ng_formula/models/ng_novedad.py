@@ -27,13 +27,10 @@ class NgNovedadTipo(models.Model):
         "res.company", string="Compañía", default=lambda self: self.env.company
     )
 
-    _sql_constraints = [
-        (
-            "code_company_uniq",
-            "unique(code, company_id)",
-            "Ya existe un tipo de novedad con ese código.",
-        ),
-    ]
+    _code_company_uniq = models.Constraint(
+        "unique(code, company_id)",
+        "Ya existe un tipo de novedad con ese código.",
+    )
 
     @api.onchange("code")
     def _onchange_code(self):

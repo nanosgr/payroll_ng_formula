@@ -59,13 +59,10 @@ class NgTabla(models.Model):
         )
     del _i
 
-    _sql_constraints = [
-        (
-            "code_company_uniq",
-            "unique(code, company_id)",
-            "Ya existe una tabla con ese código.",
-        ),
-    ]
+    _code_company_uniq = models.Constraint(
+        "unique(code, company_id)",
+        "Ya existe una tabla con ese código.",
+    )
 
     @api.onchange("code")
     def _onchange_code(self):

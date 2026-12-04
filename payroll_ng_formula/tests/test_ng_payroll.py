@@ -4,8 +4,11 @@
 from datetime import date
 from types import SimpleNamespace
 
+from psycopg2 import IntegrityError
+
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import mute_logger
 
 
 @tagged("post_install", "-at_install")
@@ -336,3 +339,15 @@ class TestNgPayroll(TransactionCase):
         self.assertIn("Fórmulas NG", rule.ng_formula_help)
         self.assertIn("<code>TABLA(tabla, condición, COLn)</code>", rule.ng_formula_help)
         self.assertTrue(rule._get_formula_help_sections())
+
+    @mute_logger("odoo.sql_db")
+    def test_codigos_unicos(self):
+        """Las restricciones de unicidad existen en la base (en 19.0 son
+        models.Constraint; _sql_constraints se ignora)."""
+        for model, vals in (
+            ("ng.tabla", {"code": "DUP", "name": "Tabla"}),
+            ("ng.novedad.tipo", {"code": "DUP", "name": "Tipo"}),
+        ):
+            self.env[model].create(vals)
+            with self.assertRaises(IntegrityError), self.env.cr.savepoint():
+                self.env[model].create(vals)
